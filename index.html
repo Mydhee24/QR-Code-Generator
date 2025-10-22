@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encrypted Stylish QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+<style>
+body { font-family: 'Poppins', sans-serif; display:flex; justify-content:center; align-items:center; min-height:100vh; background: #f0f2f5; }
+.container { background:white; padding:30px; border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,0.15); width:90%; max-width:400px; }
+h1 { text-align:center; margin-bottom:20px; }
+label{margin-top:10px; display:block;}
+input, textarea, button{width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #ccc;}
+button{background:linear-gradient(135deg,#6a11cb,#2575fc); color:white; border:none; cursor:pointer; margin-top:15px;}
+button:hover{opacity:0.9;}
+#qrHolder{margin-top:20px; display:flex; justify-content:center;}
+.output{margin-top:15px; padding:10px; border-radius:8px; background:#f3f3f3; word-wrap:break-word;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Encrypted Stylish QR</h1>
+
+<label>Enter text or URL</label>
+<textarea id="textInput" placeholder="Your secret message or URL"></textarea>
+
+<label>Password (optional)</label>
+<input type="password" id="passwordInput" placeholder="Encrypt with password">
+
+<button onclick="generateQR()">Generate QR</button>
+
+<div id="qrHolder"></div>
+<button id="downloadBtn" onclick="downloadQR()" style="display:none;">Download QR</button>
+
+<hr style="margin:20px 0;">
+
+<h2 style="text-align:center;">Decrypt QR Content</h2>
+<label>Paste scanned QR content here</label>
+<textarea id="qrContent" placeholder="Paste encrypted QR data"></textarea>
+<label>Password (if encrypted)</label>
+<input type="password" id="decryptPassword" placeholder="Enter password to decrypt">
+<button onclick="decryptQR()">Decrypt</button>
+<div class="output" id="decryptedOutput"></div>
+</div>
+
+<script>
+// Initialize QR code object
+let qrCode = new QRCodeStyling({
+  width: 300,
+  height: 300,
+  margin: 10,
+  dotsOptions: { color: "#6a11cb", type: "dots" },
+  backgroundOptions: { color: "#fff" },
+  cornersSquareOptions: { color: "#2575fc", type: "extra-rounded" },
+  cornersDotOptions: { color: "#6a11cb" }
+});
+
+document.getElementById('qrHolder').appendChild(qrCode._canvas || qrCode._el);
+
+// Generate QR function
+function generateQR(){
+  let text = document.getElementById('textInput').value;
+  let password = document.getElementById('passwordInput').value;
+
+  if(!text){ alert("Enter text or URL"); return; }
+
+  let dataToEncode = text;
+
+  if(password){
+    dataToEncode = CryptoJS.AES.encrypt(text, password).toString();
+  }
+
+  qrCode.update({ data: dataToEncode });
+  document.getElementById('downloadBtn').style.display = "block";
+}
+
+// Download QR
+function downloadQR(){
+  qrCode.download({ name: "encrypted_qr", extension: "png" });
+}
+
+// Decrypt QR content
+function decryptQR(){
+  const encrypted = document.getElementById('qrContent').value;
+  const password = document.getElementById('decryptPassword').value;
+  const output = document.getElementById('decryptedOutput');
+
+  if(!encrypted){ output.textContent = "Paste QR content first."; return; }
+
+  try{
+    if(password){
+      let decrypted = CryptoJS.AES.decrypt(encrypted, password).toString(CryptoJS.enc.Utf8);
+      if(!decrypted) throw new Error("Incorrect password or invalid data");
+      output.textContent = decrypted;
+    } else {
+      output.textContent = encrypted; // plaintext QR
+    }
+  } catch(e){
+    output.textContent = "Decryption failed: " + e.message;
+  }
+}
+</script>
+</body>
+</html>
